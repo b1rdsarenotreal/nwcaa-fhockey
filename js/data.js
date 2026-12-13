@@ -19,10 +19,10 @@
 // no varsity field hockey in real life (the owner's call puts it in every
 // sport): a new program at 42, with the job open and no field yet.
 
-import { DEFAULT_LOGOS } from './logo-import.js?v=20261213135523';
-import { foundingChanges, playsHere } from './founding.js?v=20261213135523';
+import { DEFAULT_LOGOS } from './logo-import.js?v=20261213140457';
+import { foundingChanges, playsHere } from './founding.js?v=20261213140457';
 // For the tests: the same module instance the app uses.
-export { setFounding } from './founding.js?v=20261213135523';
+export { setFounding } from './founding.js?v=20261213140457';
 
 export const START_YEAR = 2030;
 

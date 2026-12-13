@@ -1,18 +1,18 @@
 // League (dynasty) lifecycle: creating the league, saving results,
 // simulating, adding teams and conferences, and rolling into new seasons.
 
-import { DEFAULT_LOGOS, AAU_LOGO_SET } from './logo-import.js?v=20261213135523';
-import { START_YEAR, CONFERENCES, CONF_LOGO_LINKS, COACHES, SIDES, sideOf, conferencesFor, seedTeams, makeTeam, fillSite } from './data.js?v=20261213135523';
-import { foundingChanges, foundingStamp, playsHere } from './founding.js?v=20261213135523';
-import { generateSchedule, blankGame, DAY_ORDER, DEFAULT_REG_WEEKS, DEFAULT_TOURNEY_WEEKS, DEFAULT_CONF_MATCHES, DEFAULT_MAX_MATCHES, PER_WEEK, confWeeksFor, confWeeksMax, confRounds, confSeriesCounts, confTarget } from './schedule.js?v=20261213135523';
-import { simulateGame, estimateHitsErrors, OVR_WEIGHTS } from './sim.js?v=20261213135523';
-import { generatePoll, releaseDuePolls } from './polls.js?v=20261213135523';
-import { replayRatings, ensureBase } from './ratings.js?v=20261213135523';
-import { progress, lockField, postWeeks, allEvents, regWeeksOf, fieldSize, DEFAULT_NCAA, OLD_DEFAULT_NCAA, pickConfHosts, postseasonFinish, citySiteNames, wsTeams } from './postseason.js?v=20261213135523';
-import { isFinal, records, INDEPENDENT } from './standings.js?v=20261213135523';
-import { rng, normal, clamp, hashStr } from './util.js?v=20261213135523';
-import { renamePartnerTeam } from './partners.js?v=20261213135523';
-import { legacyUnits, recruitingPlan, applyPlan, pipeline, lastYear, unitValue, starsFromRank } from './recruiting.js?v=20261213135523';
+import { DEFAULT_LOGOS, AAU_LOGO_SET } from './logo-import.js?v=20261213140457';
+import { START_YEAR, CONFERENCES, CONF_LOGO_LINKS, COACHES, SIDES, sideOf, conferencesFor, seedTeams, makeTeam, fillSite } from './data.js?v=20261213140457';
+import { foundingChanges, foundingStamp, playsHere } from './founding.js?v=20261213140457';
+import { generateSchedule, blankGame, DAY_ORDER, DEFAULT_REG_WEEKS, DEFAULT_TOURNEY_WEEKS, DEFAULT_CONF_MATCHES, DEFAULT_MAX_MATCHES, PER_WEEK, confWeeksFor, confWeeksMax, confRounds, confSeriesCounts, confTarget } from './schedule.js?v=20261213140457';
+import { simulateGame, estimateHitsErrors, OVR_WEIGHTS } from './sim.js?v=20261213140457';
+import { generatePoll, releaseDuePolls } from './polls.js?v=20261213140457';
+import { replayRatings, ensureBase } from './ratings.js?v=20261213140457';
+import { progress, lockField, postWeeks, allEvents, regWeeksOf, fieldSize, DEFAULT_NCAA, OLD_DEFAULT_NCAA, pickConfHosts, postseasonFinish, citySiteNames, wsTeams } from './postseason.js?v=20261213140457';
+import { isFinal, records, INDEPENDENT } from './standings.js?v=20261213140457';
+import { rng, normal, clamp, hashStr } from './util.js?v=20261213140457';
+import { renamePartnerTeam } from './partners.js?v=20261213140457';
+import { legacyUnits, recruitingPlan, applyPlan, pipeline, lastYear, unitValue, starsFromRank } from './recruiting.js?v=20261213140457';
 
 export const SCHEMA_VERSION = 4;
 
@@ -54,7 +54,7 @@ export function newLeague({ side = 'women', name = SIDES.women.name, year = STAR
     schema: SCHEMA_VERSION, name, currentYear: year, sport: 'field-hockey',
     conferences: JSON.parse(JSON.stringify(conferences)),
     coaches: {}, nextCoachId: 1,
-    seasons: { [year]: season }, side, indexVersion: 1, logoSet: AAU_LOGO_SET, alignment: ALIGNMENT,
+    seasons: { [year]: season }, side, indexVersion: 1, logoSet: AAU_LOGO_SET, alignment: alignmentId(), foundingJoined: Object.keys(foundingChanges().schools).filter(x => season.teams[x]),
   };
   ensureIndependent(league);
   for (const t of Object.values(teams)) { t.coachId = t.coach ? newCoach(league, t.coach) : null; delete t.coach; }
@@ -295,11 +295,16 @@ export function applyAlignment(league) {
     if (have) { delete have.retired; Object.assign(have, { ...info, abbr: info.abbr }); } else league.conferences[c] = JSON.parse(JSON.stringify(info));
   }
   for (const school of dropped()) if (s.teams[school]) removeTeam(s, school);
+  // Schools the founding list brought in and has since taken out (deleted on
+  // NWCAA Dynasty's Membership page) leave too.
+  const seeds = seedTeams();
+  league.foundingJoined = (league.foundingJoined || []).filter(x => { if (seeds[x]) return true; if (s.teams[x]) removeTeam(s, x); return false; });
   for (const [school, seed] of Object.entries(seedTeams(side))) {
     if (s.teams[school]) { const t = s.teams[school]; t.conference = seed.conference; for (const k of ['abbr', 'mascot', 'color', 'altColor']) t[k] = seed[k]; if (seed.logoOverride) t.logoOverride = seed.logoOverride; continue; }
     const t = { ...seed };
     t.coachId = t.coach ? newCoach(league, t.coach) : null; delete t.coach;
     s.teams[school] = t;
+    if (foundingChanges().schools[school] && !(league.foundingJoined ||= []).includes(school)) league.foundingJoined.push(school);
   }
   for (const c of Object.keys(league.conferences)) {
     if (c === INDEPENDENT || CONFS[c]) continue;
