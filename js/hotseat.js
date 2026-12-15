@@ -7,9 +7,9 @@
 // season cool it. These are suggestions only: nothing changes until the
 // commissioner fires someone.
 
-import { records, rpi, rating, indexName, usesNpi, confStandings, regSeasonChamps, isIndependent } from './standings.js?v=20261213140457';
-import { wsTeams } from './postseason.js?v=20261213140457';
-import { ovr } from './sim.js?v=20261213140457';
+import { records, rpi, rating, indexName, usesNpi, confStandings, regSeasonChamps, isIndependent } from './standings.js?v=20261214234811';
+import { wsTeams } from './postseason.js?v=20261214234811';
+import { ovr } from './sim.js?v=20261214234811';
 
 export const HEAT = {
   fire: { label: 'Fire suggested', min: 2.6 },
